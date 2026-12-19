@@ -14,6 +14,9 @@ export const Colors = {
     backgroundElement: '#F0F0F3',
     backgroundSelected: '#E0E1E6',
     textSecondary: '#60646C',
+    // The one accent color: "done" green.
+    accent: '#2E9E5B',
+    danger: '#C9372C',
   },
   dark: {
     text: '#ffffff',
@@ -21,6 +24,8 @@ export const Colors = {
     backgroundElement: '#212225',
     backgroundSelected: '#2E3135',
     textSecondary: '#B0B4BA',
+    accent: '#4CC27E',
+    danger: '#F07167',
   },
 } as const;
 
