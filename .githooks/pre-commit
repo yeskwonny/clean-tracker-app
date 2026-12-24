@@ -1,0 +1,69 @@
+#!/bin/sh
+# Blocks commits that include env files or secret values. The repo is public,
+# and anything pushed stays in git history even after it's deleted.
+#
+# Turned on by `npm install` (the "prepare" script sets core.hooksPath).
+# To turn on by hand: git config core.hooksPath .githooks
+# To skip once, if you're sure it's a false alarm: git commit --no-verify
+
+HOOK_PATH=".githooks/pre-commit"
+failed=0
+
+fail() {
+  if [ "$failed" -eq 0 ]; then
+    echo ""
+    echo "Commit blocked: possible secret in staged changes."
+  fi
+  failed=1
+  echo "  - $1"
+}
+
+# 1. Files that should never be committed.
+staged_files=$(git diff --cached --name-only --diff-filter=ACMR)
+for f in $staged_files; do
+  base=$(basename "$f")
+  case "$base" in
+    .env.example) ;;
+    .env | .env.*) fail "env file: $f" ;;
+    *.pem | *.key | *.p8 | *.p12 | *.jks | *.mobileprovision) fail "key or certificate file: $f" ;;
+  esac
+done
+
+# Added lines only, skipping this hook (it contains the patterns below).
+added=$(git diff --cached -U0 --diff-filter=ACMR -- . ":(exclude)$HOOK_PATH" | grep '^+' | grep -v '^+++')
+
+# 2. Well-known secret formats.
+check_pattern() {
+  if printf '%s\n' "$added" | grep -Eq -- "$1"; then
+    fail "$2"
+  fi
+}
+check_pattern 'sk-ant-[A-Za-z0-9_-]{10,}' "Anthropic API key (sk-ant-...)"
+check_pattern 'sb_secret_[A-Za-z0-9_-]{10,}' "Supabase secret key (sb_secret_...)"
+check_pattern 'eyJhbGciOi[A-Za-z0-9_-]{20,}' "JWT (could be a Supabase service_role key)"
+check_pattern 'AKIA[0-9A-Z]{16}' "AWS access key"
+check_pattern '(ghp|gho|ghs|github_pat)_[A-Za-z0-9_]{20,}' "GitHub token"
+check_pattern '-----BEGIN [A-Z ]*PRIVATE KEY-----' "private key block"
+
+# 3. Actual values from the local .env showing up in the diff.
+if [ -f .env ]; then
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in '' | '#'*) continue ;; esac
+    name=${line%%=*}
+    value=${line#*=}
+    # Strip surrounding quotes.
+    value=$(printf '%s' "$value" | sed -e 's/^["'\'']//' -e 's/["'\'']$//')
+    # Short values (true, 8081...) would match by accident.
+    [ ${#value} -lt 12 ] && continue
+    if printf '%s\n' "$added" | grep -qF -- "$value"; then
+      fail "value of $name from .env"
+    fi
+  done < .env
+fi
+
+if [ "$failed" -ne 0 ]; then
+  echo ""
+  echo "Remove these from the commit (git restore --staged <file>), then try again."
+  exit 1
+fi
+exit 0
