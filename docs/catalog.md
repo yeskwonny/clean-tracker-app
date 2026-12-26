@@ -5,7 +5,7 @@ Draft for review. Once approved, the catalog becomes seed data for the `catalog_
 How it fits together:
 1. The user answers the survey with taps (no typing).
 2. Items whose `conditions` match the answers become candidates.
-3. The AI (Edge Function) picks from those candidates only, adjusts `cycleDays`, writes a one-line `reason`, and assigns each item to a room.
+3. The AI (Edge Function) picks from those candidates only, adjusts `cycleDays`, and writes a one-line `reason`. The function then assigns the rooms.
 4. The user reviews, edits, and saves.
 
 ---
@@ -148,7 +148,8 @@ The AI may only:
 - **Pick** items whose conditions match. It must not invent items.
 - **Adjust** `cycleDays` within half to double the default (e.g. 14 → 7 to 28).
 - **Write** a `reason` in English, one short line, shown on the review screen.
-- **Assign** each item to one of the user's rooms. Whole-home items always go to the "Whole home" tile; laundry items go to the laundry room, or to "Whole home" if there is none. Pet items go to "Whole home" too.
+
+Rooms are assigned in code, not by the AI, and per-room items get one copy per room. Whole-home items always go to the "Whole home" tile; laundry items go to the laundry room, or to "Whole home" if there is none. Pet items go to "Whole home" too.
 
 Suggested adjustments (the AI applies these, the numbers are guidance):
 
@@ -161,11 +162,11 @@ Suggested adjustments (the AI applies these, the numbers are guidance):
 | Cooking: most_days | Range hood, stovetop, sink drain, sponge: shorter |
 | Cooking: rarely | Oven, range hood, stovetop: longer, or skip oven |
 
-Output (JSON schema, fixed):
+Output of the `pick-items` function (the AI itself returns only `catalogId`, `cycleDays` and `reason`, locked to a JSON schema):
 
 ```json
 [
-  { "catalogId": "sheets", "roomId": "bedroom_1", "cycleDays": 7, "reason": "Your dog sleeps on the bed, so weekly keeps it fresh." }
+  { "catalogId": "sheets", "roomId": "<rooms.id>", "name": "Wash bed sheets", "cycleDays": 7, "reason": "Dog hair collects on sheets, so wash them weekly." }
 ]
 ```
 

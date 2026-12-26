@@ -472,6 +472,13 @@
     // },
   },
 
+  "functions": {
+    // Suggests items during onboarding. Only signed-in users may call it.
+    "pick-items": {
+      "verify_jwt": true
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

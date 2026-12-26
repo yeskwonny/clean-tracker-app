@@ -44,6 +44,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
+    "test:functions": "node --test supabase/functions/_shared/pick.test.ts",
     "prepare": "git config core.hooksPath .githooks || true"
   },
   "private": true
