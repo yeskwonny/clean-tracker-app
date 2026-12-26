@@ -1,19 +1,33 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold';
+import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
+import { Nunito_800ExtraBold } from '@expo-google-fonts/nunito/800ExtraBold';
+import { useFonts } from 'expo-font';
+import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
 
+import { Colors } from '@/constants/theme';
 import { SessionProvider, useSession } from '@/lib/auth';
 import { ProfileProvider, useProfile } from '@/lib/profile';
 
 SplashScreen.preventAutoHideAsync();
 
+const navigationTheme = {
+  ...DefaultTheme,
+  colors: { ...DefaultTheme.colors, background: Colors.light.background, text: Colors.light.text },
+};
+
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  const [fontsLoaded, fontError] = useFonts({ Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold });
+  // If the fonts can't load, carry on with the system font rather than hang on the splash.
+  if (!fontsLoaded && !fontError) return null;
+
   return (
     <SessionProvider>
       <ProfileProvider>
-        <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+        <ThemeProvider value={navigationTheme}>
+          <StatusBar style="dark" />
           <SplashScreenController />
           <RootNavigator />
         </ThemeProvider>

@@ -1,17 +1,20 @@
 import { useRef, useState, type ComponentRef } from 'react';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Button } from '@/components/button';
+import { DustBunny } from '@/components/dust-bunny';
+import { Hills } from '@/components/hills';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Nunito, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { signInWithPassword, signUpWithPassword } from '@/lib/auth';
 
@@ -73,93 +76,93 @@ export default function SignInScreen() {
     setError(null);
   }
 
-  const inputStyle = [styles.input, { color: theme.text, borderColor: theme.backgroundSelected }];
+  const inputStyle = [
+    styles.input,
+    { color: theme.text, borderColor: theme.border, backgroundColor: theme.backgroundElement },
+  ];
 
   return (
     <SafeAreaView style={[styles.flex, { backgroundColor: theme.background }]}>
+      <Hills />
       <KeyboardAvoidingView
-        style={[styles.flex, styles.container]}
+        style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={styles.header}>
-          <ThemedText type="subtitle">{isSignUp ? 'Create account' : 'Sign in'}</ThemedText>
-          <ThemedText themeColor="textSecondary">
-            {isSignUp
-              ? 'Use your email and a password to get started.'
-              : 'Welcome back. Sign in with your email and password.'}
-          </ThemedText>
-        </View>
+        <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+          <View style={styles.header}>
+            <DustBunny size={88} />
+            <ThemedText type="subtitle">{isSignUp ? 'Create account' : 'Sign in'}</ThemedText>
+            <ThemedText themeColor="textSecondary">
+              {isSignUp
+                ? 'Use your email and a password to get started.'
+                : 'Welcome back. Sign in with your email and password.'}
+            </ThemedText>
+          </View>
 
-        <TextInput
-          style={inputStyle}
-          value={email}
-          onChangeText={setEmail}
-          placeholder="you@example.com"
-          placeholderTextColor={theme.textSecondary}
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="email"
-          keyboardType="email-address"
-          textContentType={isSignUp ? 'username' : 'emailAddress'}
-          returnKeyType="next"
-          onSubmitEditing={() => passwordRef.current?.focus()}
-          submitBehavior="submit"
-          autoFocus
-        />
-
-        <View style={styles.field}>
           <TextInput
-            ref={passwordRef}
             style={inputStyle}
-            value={password}
-            onChangeText={setPassword}
-            placeholder="Password"
-            placeholderTextColor={theme.textSecondary}
-            secureTextEntry
+            value={email}
+            onChangeText={setEmail}
+            placeholder="you@example.com"
+            placeholderTextColor={theme.placeholder}
+            selectionColor={theme.accent}
             autoCapitalize="none"
             autoCorrect={false}
-            // Lets iOS/Android offer a strong password on sign-up and autofill on sign-in.
-            autoComplete={isSignUp ? 'new-password' : 'current-password'}
-            textContentType={isSignUp ? 'newPassword' : 'password'}
-            returnKeyType="go"
-            onSubmitEditing={handleSubmit}
+            autoComplete="email"
+            keyboardType="email-address"
+            textContentType={isSignUp ? 'username' : 'emailAddress'}
+            returnKeyType="next"
+            onSubmitEditing={() => passwordRef.current?.focus()}
+            submitBehavior="submit"
           />
-          {isSignUp && (
-            <ThemedText type="small" themeColor="textSecondary">
-              At least {MIN_PASSWORD_LENGTH} characters.
+
+          <View style={styles.field}>
+            <TextInput
+              ref={passwordRef}
+              style={inputStyle}
+              value={password}
+              onChangeText={setPassword}
+              placeholder="Password"
+              placeholderTextColor={theme.placeholder}
+              selectionColor={theme.accent}
+              secureTextEntry
+              autoCapitalize="none"
+              autoCorrect={false}
+              // Lets iOS/Android offer a strong password on sign-up and autofill on sign-in.
+              autoComplete={isSignUp ? 'new-password' : 'current-password'}
+              textContentType={isSignUp ? 'newPassword' : 'password'}
+              returnKeyType="go"
+              onSubmitEditing={handleSubmit}
+            />
+            {isSignUp && (
+              <ThemedText type="small" themeColor="textSecondary">
+                At least {MIN_PASSWORD_LENGTH} characters.
+              </ThemedText>
+            )}
+          </View>
+
+          {error && (
+            <ThemedText type="small" themeColor="danger">
+              {error}
             </ThemedText>
           )}
-        </View>
 
-        {error && (
-          <ThemedText type="small" themeColor="danger">
-            {error}
-          </ThemedText>
-        )}
+          <Button
+            title={isSignUp ? 'Create account' : 'Sign in'}
+            onPress={handleSubmit}
+            disabled={!canSubmit}
+            busy={busy}
+          />
 
-        <Pressable
-          accessibilityRole="button"
-          onPress={handleSubmit}
-          disabled={!canSubmit || busy}
-          style={({ pressed }) => [
-            styles.button,
-            { backgroundColor: theme.accent, opacity: !canSubmit || busy ? 0.4 : pressed ? 0.8 : 1 },
-          ]}>
-          {busy ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <ThemedText style={styles.buttonText}>{isSignUp ? 'Create account' : 'Sign in'}</ThemedText>
-          )}
-        </Pressable>
-
-        <Pressable
-          accessibilityRole="button"
-          disabled={busy}
-          onPress={toggleMode}
-          style={styles.switchMode}>
-          <ThemedText type="small" themeColor="textSecondary">
-            {isSignUp ? 'Already have an account? Sign in' : 'New here? Create an account'}
-          </ThemedText>
-        </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            disabled={busy}
+            onPress={toggleMode}
+            style={styles.switchMode}>
+            <ThemedText type="smallBold">
+              {isSignUp ? 'Already have an account? Sign in' : 'New here? Create an account'}
+            </ThemedText>
+          </Pressable>
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -168,26 +171,21 @@ export default function SignInScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: {
+    flexGrow: 1,
     paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.four,
     justifyContent: 'center',
     gap: Spacing.three,
   },
-  header: { gap: Spacing.two, marginBottom: Spacing.three },
+  header: { gap: Spacing.two, marginBottom: Spacing.two },
   field: { gap: Spacing.one },
   input: {
-    borderWidth: 1,
-    borderRadius: 12,
+    borderWidth: 2,
+    borderRadius: Radius.card,
     paddingHorizontal: Spacing.three,
     paddingVertical: 14,
+    fontFamily: Nunito.bold,
     fontSize: 17,
   },
-  button: {
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 52,
-  },
-  buttonText: { color: '#fff', fontWeight: 600 },
-  switchMode: { alignItems: 'center', paddingVertical: Spacing.two },
+  switchMode: { alignItems: 'center', justifyContent: 'center', minHeight: 44 },
 });

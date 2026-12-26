@@ -1,10 +1,14 @@
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Button } from '@/components/button';
 import { DustBunny } from '@/components/dust-bunny';
+import { Hills } from '@/components/hills';
+import { BackIcon, CheckIcon, MinusIcon, PlusIcon } from '@/components/icons';
+import { PetArt } from '@/components/pet-art';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { CardShadow, Nunito, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { completeOnboarding, useProfile } from '@/lib/profile';
 import {
@@ -61,11 +65,18 @@ const STEPS: Step[] = [
     bunny: 'Any quiet corners nobody checks?',
     isAnswered: () => true,
     render: (a, set) => (
-      <Chips
-        options={SPACE_OPTIONS}
-        selected={a.spaces}
-        onToggle={(v) => set({ spaces: toggle(a.spaces, v) })}
-      />
+      <View style={styles.choices}>
+        {SPACE_OPTIONS.map((o) => (
+          <Pill
+            key={o.value}
+            label={o.label}
+            on={a.spaces.includes(o.value)}
+            onPress={() => set({ spaces: toggle(a.spaces, o.value) })}
+            wide
+            checkbox
+          />
+        ))}
+      </View>
     ),
   },
   {
@@ -81,7 +92,17 @@ const STEPS: Step[] = [
     bunny: 'Pets shed. I like them already.',
     isAnswered: (a) => a.pets.length > 0,
     render: (a, set) => (
-      <Chips options={PET_OPTIONS} selected={a.pets} onToggle={(v) => set({ pets: togglePet(a.pets, v) })} />
+      <View style={styles.pictureGrid}>
+        {PET_OPTIONS.map((o) => (
+          <PictureCard
+            key={o.value}
+            label={o.label}
+            art={<PetArt pet={o.value} />}
+            on={a.pets.includes(o.value)}
+            onPress={() => set({ pets: togglePet(a.pets, o.value) })}
+          />
+        ))}
+      </View>
     ),
   },
   {
@@ -167,39 +188,45 @@ export default function OnboardingScreen() {
 
   return (
     <SafeAreaView style={[styles.flex, { backgroundColor: theme.background }]}>
+      <Hills />
       <View style={styles.topBar}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Back"
           disabled={stepIndex === 0 || saving}
           onPress={() => setStepIndex((i) => i - 1)}
-          hitSlop={12}
-          style={{ opacity: stepIndex === 0 ? 0 : 1 }}>
-          <ThemedText type="small" themeColor="textSecondary">
-            Back
-          </ThemedText>
+          style={[
+            styles.back,
+            { backgroundColor: theme.backgroundElement, opacity: stepIndex === 0 ? 0 : 1 },
+          ]}>
+          <BackIcon color={theme.text} />
         </Pressable>
         <ThemedText type="small" themeColor="textSecondary">
           {stepIndex + 1} of {STEPS.length}
         </ThemedText>
       </View>
-      <View style={[styles.progressTrack, { backgroundColor: theme.backgroundElement }]}>
-        <View
-          style={[
-            styles.progressFill,
-            { backgroundColor: theme.accent, width: `${((stepIndex + 1) / STEPS.length) * 100}%` },
-          ]}
-        />
+      <View style={styles.progress}>
+        {STEPS.map((s, i) => (
+          <View
+            key={s.question}
+            style={[
+              styles.progressPart,
+              { backgroundColor: i <= stepIndex ? theme.progress : theme.border },
+            ]}
+          />
+        ))}
       </View>
 
       <ScrollView contentContainerStyle={styles.content} key={stepIndex}>
         <View style={styles.bunnyRow}>
-          <DustBunny size={36} />
-          <ThemedText type="small" themeColor="textSecondary" style={styles.flex}>
-            {step.bunny}
-          </ThemedText>
+          <DustBunny size={56} />
+          <View style={[styles.bubble, { backgroundColor: theme.backgroundElement }]}>
+            <ThemedText type="small" themeColor="textSecondary">
+              {step.bunny}
+            </ThemedText>
+          </View>
         </View>
-        <ThemedText style={styles.question} accessibilityRole="header">
+        <ThemedText type="subtitle" accessibilityRole="header">
           {step.question}
         </ThemedText>
         {step.render(answers, set)}
@@ -211,20 +238,7 @@ export default function OnboardingScreen() {
             {error}
           </ThemedText>
         )}
-        <Pressable
-          accessibilityRole="button"
-          onPress={next}
-          disabled={!canContinue}
-          style={({ pressed }) => [
-            styles.button,
-            { backgroundColor: theme.accent, opacity: !canContinue ? 0.4 : pressed ? 0.8 : 1 },
-          ]}>
-          {saving ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <ThemedText style={styles.buttonText}>{isLast ? 'Finish' : 'Next'}</ThemedText>
-          )}
-        </Pressable>
+        <Button title={isLast ? 'Finish' : 'Next'} onPress={next} disabled={!canContinue} busy={saving} />
       </View>
     </SafeAreaView>
   );
@@ -244,7 +258,7 @@ function Stepper({
   caption?: string;
 }) {
   const theme = useTheme();
-  const roundButton = (label: string, delta: number, disabled: boolean) => (
+  const roundButton = (delta: number, disabled: boolean) => (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={delta < 0 ? 'Fewer' : 'More'}
@@ -252,23 +266,21 @@ function Stepper({
       onPress={() => onChange(value + delta)}
       style={({ pressed }) => [
         styles.stepperButton,
-        { borderColor: theme.backgroundSelected, opacity: disabled ? 0.3 : pressed ? 0.6 : 1 },
+        { backgroundColor: theme.backgroundSelected, opacity: disabled ? 0.35 : pressed ? 0.6 : 1 },
       ]}>
-      <ThemedText style={styles.stepperSign}>{label}</ThemedText>
+      {delta < 0 ? <MinusIcon color={theme.text} /> : <PlusIcon color={theme.text} />}
     </Pressable>
   );
   return (
-    <View style={styles.stepperWrap}>
+    <View style={[styles.stepperCard, { backgroundColor: theme.backgroundElement }]}>
       <View style={styles.stepper}>
-        {roundButton('−', -1, value <= min)}
+        {roundButton(-1, value <= min)}
         <ThemedText style={styles.stepperValue} accessibilityLiveRegion="polite">
           {value}
         </ThemedText>
-        {roundButton('+', 1, value >= max)}
+        {roundButton(1, value >= max)}
       </View>
-      <ThemedText type="small" themeColor="textSecondary" style={{ opacity: caption ? 1 : 0 }}>
-        {caption ?? ' '}
-      </ThemedText>
+      {caption && <ThemedText themeColor="textSecondary">{caption}</ThemedText>}
     </View>
   );
 }
@@ -326,20 +338,71 @@ function Pill({
   return (
     <Pressable
       accessibilityRole={checkbox ? 'checkbox' : 'radio'}
+      accessibilityLabel={label}
       accessibilityState={checkbox ? { checked: on } : { selected: on }}
       onPress={onPress}
       style={({ pressed }) => [
         wide ? styles.choice : styles.chip,
         {
-          borderColor: on ? theme.accent : theme.backgroundSelected,
-          backgroundColor: on ? theme.accent : theme.background,
+          backgroundColor: !wide && on ? theme.accent : theme.backgroundElement,
+          borderColor: on ? theme.accent : wide ? 'transparent' : theme.border,
           opacity: pressed ? 0.7 : 1,
         },
       ]}>
-      <ThemedText type="small" style={{ color: on ? '#fff' : theme.text }}>
+      <ThemedText
+        type={wide ? 'default' : 'smallBold'}
+        themeColor={!wide && on ? 'onAccent' : 'text'}
+        style={wide && styles.flex}>
         {label}
       </ThemedText>
+      {wide && on && <CheckBadge />}
     </Pressable>
+  );
+}
+
+function PictureCard({
+  label,
+  art,
+  on,
+  onPress,
+}: {
+  label: string;
+  art: ReactNode;
+  on: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: on }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.picture,
+        {
+          backgroundColor: theme.backgroundElement,
+          borderColor: on ? theme.accent : 'transparent',
+          opacity: pressed ? 0.7 : 1,
+        },
+      ]}>
+      {art}
+      <ThemedText style={styles.pictureLabel}>{label}</ThemedText>
+      {on && (
+        <View style={styles.pictureCheck}>
+          <CheckBadge />
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+function CheckBadge() {
+  const theme = useTheme();
+  return (
+    <View style={[styles.checkBadge, { backgroundColor: theme.accent }]}>
+      <CheckIcon color={theme.onAccent} size={16} />
+    </View>
   );
 }
 
@@ -358,46 +421,88 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   topBar: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.two,
-    paddingBottom: Spacing.three,
+    paddingTop: Spacing.one,
+    paddingBottom: 10,
   },
-  progressTrack: { height: 3, marginHorizontal: Spacing.four, borderRadius: 2, overflow: 'hidden' },
-  progressFill: { height: 3, borderRadius: 2 },
-  content: {
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.five,
-    paddingBottom: Spacing.five,
-    gap: Spacing.four,
+  back: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  progress: { flexDirection: 'row', gap: 6, marginHorizontal: Spacing.four },
+  progressPart: { flex: 1, height: 12, borderRadius: 4 },
+  content: { paddingHorizontal: Spacing.four, paddingVertical: Spacing.three, gap: Spacing.three },
+  bunnyRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  bubble: {
+    flexShrink: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 16,
+    borderBottomLeftRadius: 4,
   },
-  bunnyRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  question: { fontSize: 26, lineHeight: 34, fontWeight: 600 },
-  stepperWrap: { alignItems: 'center', gap: Spacing.two, paddingTop: Spacing.four },
+  stepperCard: {
+    alignItems: 'center',
+    gap: Spacing.one,
+    paddingVertical: Spacing.four,
+    borderRadius: Radius.choice,
+    ...CardShadow,
+  },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: Spacing.five },
   stepperButton: {
     width: 56,
     height: 56,
     borderRadius: 28,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepperSign: { fontSize: 26, lineHeight: 30, fontWeight: 400 },
-  stepperValue: { fontSize: 48, lineHeight: 56, fontWeight: 600, minWidth: 48, textAlign: 'center' },
-  groups: { gap: Spacing.four },
-  group: { gap: Spacing.two },
+  stepperValue: {
+    fontFamily: Nunito.extrabold,
+    fontSize: 48,
+    lineHeight: 58,
+    minWidth: 56,
+    textAlign: 'center',
+  },
+  groups: { gap: Spacing.three },
+  group: { gap: 10 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  chip: { borderWidth: 1, borderRadius: 999, paddingVertical: 10, paddingHorizontal: Spacing.three },
-  choices: { gap: Spacing.two },
-  choice: { borderWidth: 1, borderRadius: 12, paddingVertical: 16, paddingHorizontal: Spacing.three },
-  footer: { paddingHorizontal: Spacing.four, paddingBottom: Spacing.three, gap: Spacing.two },
-  button: {
-    borderRadius: 12,
-    paddingVertical: 14,
+  chip: {
+    minHeight: 44,
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderRadius: 22,
+    paddingHorizontal: 14,
+  },
+  choices: { gap: 10 },
+  choice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 64,
+    borderWidth: 3,
+    borderRadius: Radius.choice,
+    paddingHorizontal: Spacing.three,
+    ...CardShadow,
+  },
+  pictureGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  // Two per row: grow from a basis that is too wide for three.
+  picture: {
+    flexGrow: 1,
+    flexBasis: '40%',
+    minHeight: 148,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 10,
+    paddingBottom: 14,
+    borderWidth: 3,
+    borderRadius: Radius.choice,
+    ...CardShadow,
+  },
+  pictureLabel: { fontFamily: Nunito.extrabold },
+  pictureCheck: { position: 'absolute', top: 10, right: 10 },
+  checkBadge: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 52,
   },
-  buttonText: { color: '#fff', fontWeight: 600 },
+  footer: { paddingHorizontal: Spacing.four, paddingVertical: Spacing.three, gap: Spacing.two },
 });

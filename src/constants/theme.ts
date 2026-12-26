@@ -1,33 +1,29 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
- */
-
 import '@/global.css';
 
 import { Platform } from 'react-native';
 
-export const Colors = {
-  light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
-    // The one accent color: "done" green.
-    accent: '#2E9E5B',
-    danger: '#C9372C',
-  },
-  dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
-    accent: '#4CC27E',
-    danger: '#F07167',
-  },
+// The "cozy storybook house" palette. See the Design section in CLAUDE.md.
+const cozy = {
+  text: '#46332A',
+  textSecondary: '#6B5241',
+  placeholder: '#8A7260',
+  background: '#FCF5EA',
+  // Cards, inputs and anything that sits on the page.
+  backgroundElement: '#FFFCF6',
+  backgroundSelected: '#F7ECDC',
+  border: '#EBDCC7',
+  // Green: done, selected, or the main button. Nothing else.
+  accent: '#47703F',
+  // Solid, so the hills don't show through a disabled button.
+  accentDisabled: '#A3B39A',
+  onAccent: '#FFFFFF',
+  // Brick red: overdue, errors and removing.
+  danger: '#9A3F24',
+  progress: '#E9BE6B',
 } as const;
+
+// There is no dark design yet, so both schemes use the same palette.
+export const Colors = { light: cozy, dark: cozy } as const;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
@@ -55,6 +51,18 @@ export const Fonts = Platform.select({
     mono: 'var(--font-mono)',
   },
 });
+
+// Each weight is its own font file, so set fontFamily and never fontWeight:
+// Android can't pick a weight from a custom family and would fake it.
+export const Nunito = {
+  semibold: 'Nunito_600SemiBold',
+  bold: 'Nunito_700Bold',
+  extrabold: 'Nunito_800ExtraBold',
+} as const;
+
+export const Radius = { card: 18, choice: 22 } as const;
+
+export const CardShadow = { boxShadow: '0 2px 8px rgba(110, 78, 48, 0.10)' } as const;
 
 export const Spacing = {
   half: 2,

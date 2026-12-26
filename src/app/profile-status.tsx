@@ -1,6 +1,8 @@
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Button } from '@/components/button';
+import { DustBunny } from '@/components/dust-bunny';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -17,20 +19,13 @@ export default function ProfileStatusScreen() {
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       {status === 'error' ? (
         <>
-          <ThemedText type="smallBold">Couldn&apos;t load your home</ThemedText>
+          <DustBunny size={88} />
+          <ThemedText accessibilityRole="header">Couldn&apos;t load your home</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             Check your connection and try again.
           </ThemedText>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => refresh()}
-            style={({ pressed }) => [
-              styles.button,
-              { backgroundColor: theme.accent, opacity: pressed ? 0.8 : 1 },
-            ]}>
-            <ThemedText style={styles.buttonText}>Try again</ThemedText>
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => signOut().catch(() => {})}>
+          <Button title="Try again" onPress={() => refresh()} style={styles.button} />
+          <Pressable accessibilityRole="button" style={styles.signOut} onPress={() => signOut().catch(() => {})}>
             <ThemedText type="small" themeColor="textSecondary">
               Sign out
             </ThemedText>
@@ -51,11 +46,6 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     paddingHorizontal: Spacing.four,
   },
-  button: {
-    borderRadius: 12,
-    paddingVertical: 14,
-    paddingHorizontal: Spacing.five,
-    marginTop: Spacing.two,
-  },
-  buttonText: { color: '#fff', fontWeight: 600 },
+  button: { alignSelf: 'stretch', marginTop: Spacing.two },
+  signOut: { minHeight: 44, justifyContent: 'center' },
 });
